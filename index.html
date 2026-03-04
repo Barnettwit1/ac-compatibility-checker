@@ -31,9 +31,8 @@
   <script type="text/babel">
   const { useState, useEffect, useRef } = React;
 
-  /* ─────────────────────────────────────────
-     CONFIGURATION DATA
-  ───────────────────────────────────────── */
+  const WORKER_URL = 'https://noisy-shape-c581.bikeriser-com-fb7.workers.dev';
+
   const COMPATIBLE_BRANDS = new Set([
     'ACSON','ACTRONAIR','ADC','AEA AUSTRALIA','AGER','AIDELONG','AIRWELL','AITE','AKIRA',
     'ALPIN','AMCOR','AMICO','AOKE','AOLI','APTON','ATWELL','AUCMA','AUX',
@@ -71,9 +70,6 @@
     'RAS-E50YHA','RAS-E60YHA','RAS-E70YHA','RAS-E80YHA'
   ];
 
-  /* ─────────────────────────────────────────
-     ICONS (inline SVG)
-  ───────────────────────────────────────── */
   const IconCheck = () => (
     <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
@@ -105,203 +101,61 @@
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
     </svg>
   );
-  const IconKey = () => (
-    <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-    </svg>
-  );
   const IconSnowflake = () => (
     <svg width="28" height="28" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
       <path strokeLinecap="round" strokeLinejoin="round" d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07" />
     </svg>
   );
 
-  /* ─────────────────────────────────────────
-     SETUP SCREEN
-  ───────────────────────────────────────── */
-  function SetupScreen({ onSave }) {
-    const [key, setKey] = useState('');
-    const [showKey, setShowKey] = useState(false);
-    const [error, setError] = useState('');
-
-    const handleSave = () => {
-      if (!key.trim().startsWith('sk-ant-')) {
-        setError('Please enter a valid Anthropic API key (starts with sk-ant-)');
-        return;
-      }
-      onSave(key.trim());
-    };
-
-    return (
-      <div style={styles.screen}>
-        <div style={styles.setupCard}>
-          <div style={{ ...styles.iconCircle, background: '#eff6ff', color: '#2563eb', marginBottom: 16 }}>
-            <IconKey />
-          </div>
-          <h1 style={styles.setupTitle}>API Key Setup</h1>
-          <p style={styles.setupDesc}>
-            This checker uses Claude AI to look up air conditioner models on the web. Enter your Anthropic API key to get started.
-          </p>
-          <div style={styles.inputGroup}>
-            <label style={styles.label}>Anthropic API Key</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type={showKey ? 'text' : 'password'}
-                value={key}
-                onChange={e => { setKey(e.target.value); setError(''); }}
-                placeholder="sk-ant-api03-..."
-                style={{ ...styles.input, paddingRight: 48 }}
-                onKeyDown={e => e.key === 'Enter' && handleSave()}
-              />
-              <button
-                onClick={() => setShowKey(v => !v)}
-                style={styles.eyeBtn}
-                type="button"
-              >
-                {showKey ? '🙈' : '👁️'}
-              </button>
-            </div>
-            {error && <p style={styles.errorText}>{error}</p>}
-          </div>
-          <p style={styles.helpText}>
-            Get your API key at <strong>console.anthropic.com</strong>. Your key is stored only on this device.
-          </p>
-          <button
-            onClick={handleSave}
-            style={{ ...styles.primaryBtn, opacity: key.trim() ? 1 : 0.5 }}
-            disabled={!key.trim()}
-          >
-            Save & Continue
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  /* ─────────────────────────────────────────
-     SETTINGS SCREEN
-  ───────────────────────────────────────── */
-  function SettingsScreen({ onBack, incompatibleModels, onAddModel, onRemoveModel, apiKey, onUpdateApiKey }) {
+  function SettingsScreen({ onBack, incompatibleModels, onAddModel, onRemoveModel }) {
     const [newModel, setNewModel] = useState('');
-    const [newApiKey, setNewApiKey] = useState('');
-    const [showKeySection, setShowKeySection] = useState(false);
-    const [showApiKey, setShowApiKey] = useState(false);
-    const [saved, setSaved] = useState(false);
-
     const handleAdd = () => {
       const m = newModel.trim().toUpperCase();
-      if (m) {
-        onAddModel(m);
-        setNewModel('');
-      }
+      if (m) { onAddModel(m); setNewModel(''); }
     };
-
-    const handleUpdateKey = () => {
-      if (newApiKey.trim()) {
-        onUpdateApiKey(newApiKey.trim());
-        setNewApiKey('');
-        setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
-      }
-    };
-
     return (
       <div style={styles.screen}>
-        {/* Header */}
         <div style={styles.header}>
-          <button onClick={onBack} style={styles.headerIconBtn}>
-            <IconBack />
-          </button>
+          <button onClick={onBack} style={styles.headerIconBtn}><IconBack /></button>
           <h1 style={styles.headerTitle}>Settings</h1>
           <div style={{ width: 40 }} />
         </div>
-
-        {/* Incompatible Models */}
         <div style={styles.card}>
           <h2 style={styles.sectionTitle}>Incompatible Models</h2>
           <p style={styles.sectionDesc}>Add specific model numbers that should never be marked as compatible.</p>
-
-          {/* Built-in list */}
-          <p style={{ ...styles.label, marginBottom: 8 }}>Built-in (Hitachi — cannot be removed)</p>
+          <p style={{ ...styles.label, marginBottom: 8, marginTop: 16 }}>Built-in (Hitachi — cannot be removed)</p>
           {HARDCODED_INCOMPATIBLE.map(m => (
             <div key={m} style={styles.modelChipBuiltIn}>
               <span style={styles.modelChipText}>{m}</span>
               <span style={styles.lockBadge}>locked</span>
             </div>
           ))}
-
-          {/* User-added list */}
           {incompatibleModels.length > 0 && (
             <>
               <p style={{ ...styles.label, marginBottom: 8, marginTop: 16 }}>Added by you</p>
               {incompatibleModels.map(m => (
                 <div key={m} style={styles.modelChip}>
                   <span style={styles.modelChipText}>{m}</span>
-                  <button onClick={() => onRemoveModel(m)} style={styles.removeBtn}>
-                    <IconTrash />
-                  </button>
+                  <button onClick={() => onRemoveModel(m)} style={styles.removeBtn}><IconTrash /></button>
                 </div>
               ))}
             </>
           )}
-
-          {/* Add new */}
           <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
-            <input
-              value={newModel}
-              onChange={e => setNewModel(e.target.value)}
+            <input value={newModel} onChange={e => setNewModel(e.target.value)}
               placeholder="e.g. RAS-X35YHA"
               style={{ ...styles.input, flex: 1, marginBottom: 0 }}
-              onKeyDown={e => e.key === 'Enter' && handleAdd()}
-            />
-            <button
-              onClick={handleAdd}
+              onKeyDown={e => e.key === 'Enter' && handleAdd()} />
+            <button onClick={handleAdd}
               style={{ ...styles.primaryBtn, padding: '0 20px', marginTop: 0, flexShrink: 0 }}
-              disabled={!newModel.trim()}
-            >
-              Add
-            </button>
+              disabled={!newModel.trim()}>Add</button>
           </div>
-        </div>
-
-        {/* API Key */}
-        <div style={styles.card}>
-          <h2 style={styles.sectionTitle}>API Key</h2>
-          <p style={styles.sectionDesc}>Update your Anthropic API key if needed.</p>
-          <p style={styles.helpText}>
-            Current key: <span style={{ fontFamily: 'monospace', fontSize: 12 }}>
-              {apiKey ? apiKey.slice(0, 12) + '•••••••••••' : 'Not set'}
-            </span>
-          </p>
-          <div style={{ position: 'relative', marginTop: 8 }}>
-            <input
-              type={showApiKey ? 'text' : 'password'}
-              value={newApiKey}
-              onChange={e => setNewApiKey(e.target.value)}
-              placeholder="Enter new API key..."
-              style={{ ...styles.input, paddingRight: 48 }}
-              onKeyDown={e => e.key === 'Enter' && handleUpdateKey()}
-            />
-            <button onClick={() => setShowApiKey(v => !v)} style={styles.eyeBtn} type="button">
-              {showApiKey ? '🙈' : '👁️'}
-            </button>
-          </div>
-          <button
-            onClick={handleUpdateKey}
-            style={{ ...styles.secondaryBtn, opacity: newApiKey.trim() ? 1 : 0.5 }}
-            disabled={!newApiKey.trim()}
-          >
-            {saved ? '✓ Saved!' : 'Update Key'}
-          </button>
         </div>
       </div>
     );
   }
 
-  /* ─────────────────────────────────────────
-     MAIN CHECKER SCREEN
-  ───────────────────────────────────────── */
-  function MainScreen({ apiKey, incompatibleModels, onOpenSettings }) {
+  function MainScreen({ incompatibleModels, onOpenSettings }) {
     const [brand, setBrand] = useState('');
     const [model, setModel] = useState('');
     const [result, setResult] = useState(null);
@@ -318,126 +172,69 @@
       if (!brand.trim() || !model.trim()) return;
       setLoading(true);
       setResult(null);
-
       const brandUpper = brand.trim().toUpperCase();
       const modelUpper = model.trim().toUpperCase().replace(/\s+/g, '');
 
-      // ── Step 1: Brand check ──
       if (!COMPATIBLE_BRANDS.has(brandUpper)) {
-        setResult({
-          status: 'incompatible',
-          headline: 'Not Compatible',
-          reason: `${brand.trim()} is not in the list of supported brands for this universal remote.`
-        });
-        setLoading(false);
-        return;
+        setResult({ status: 'incompatible', headline: 'Not Compatible', reason: `${brand.trim()} is not in the list of supported brands for this universal remote.` });
+        setLoading(false); return;
       }
-
-      // ── Step 2: Known incompatible model check ──
       const allIncompatible = [...HARDCODED_INCOMPATIBLE, ...incompatibleModels];
       if (allIncompatible.some(m => m.toUpperCase().replace(/\s+/g,'') === modelUpper)) {
-        setResult({
-          status: 'incompatible',
-          headline: 'Not Compatible',
-          reason: `The ${brand.trim()} ${model.trim()} is on the known incompatible models list and does not work with this universal remote.`
-        });
-        setLoading(false);
-        return;
+        setResult({ status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand.trim()} ${model.trim()} is on the known incompatible models list and does not work with this universal remote.` });
+        setLoading(false); return;
       }
-
-      // ── Step 3: Claude API web search ──
       try {
-        const res = await callClaudeAPI(apiKey, brand.trim(), model.trim());
+        const res = await callClaudeAPI(brand.trim(), model.trim());
         setResult(res);
       } catch (err) {
-        setResult({
-          status: 'error',
-          headline: 'Check Failed',
-          reason: err.message || 'Something went wrong. Please check your API key and try again.'
-        });
+        setResult({ status: 'error', headline: 'Check Failed', reason: err.message || 'Something went wrong. Please try again.' });
       }
       setLoading(false);
     };
 
-    const handleClear = () => {
-      setResult(null);
-      setBrand('');
-      setModel('');
-    };
+    const handleClear = () => { setResult(null); setBrand(''); setModel(''); };
 
     const statusStyle = result ? {
-      compatible: { bg: '#f0fdf4', border: '#86efac', icon: '#16a34a', text: '#14532d' },
+      compatible:   { bg: '#f0fdf4', border: '#86efac', icon: '#16a34a', text: '#14532d' },
       incompatible: { bg: '#fff1f2', border: '#fca5a5', icon: '#dc2626', text: '#7f1d1d' },
-      unknown: { bg: '#fffbeb', border: '#fcd34d', icon: '#d97706', text: '#78350f' },
-      error: { bg: '#fff1f2', border: '#fca5a5', icon: '#dc2626', text: '#7f1d1d' },
+      unknown:      { bg: '#fffbeb', border: '#fcd34d', icon: '#d97706', text: '#78350f' },
+      error:        { bg: '#fff1f2', border: '#fca5a5', icon: '#dc2626', text: '#7f1d1d' },
     }[result.status] : null;
 
     return (
       <div style={styles.screen}>
-        {/* Header */}
         <div style={styles.header}>
           <div style={{ ...styles.iconCircle, background: '#dbeafe', color: '#1d4ed8', width: 40, height: 40 }}>
             <IconSnowflake />
           </div>
           <h1 style={styles.headerTitle}>AC Compatibility</h1>
-          <button onClick={onOpenSettings} style={styles.headerIconBtn}>
-            <IconSettings />
-          </button>
+          <button onClick={onOpenSettings} style={styles.headerIconBtn}><IconSettings /></button>
         </div>
-
-        {/* Input Card */}
         <div style={styles.card}>
-          <p style={{ ...styles.sectionDesc, marginBottom: 16 }}>
-            Enter the brand and model number to check if it works with this universal remote.
-          </p>
-
+          <p style={{ ...styles.sectionDesc, marginBottom: 16 }}>Enter the brand and model number to check if it works with this universal remote.</p>
           <div style={styles.inputGroup}>
             <label style={styles.label}>Brand</label>
-            <input
-              type="text"
-              value={brand}
-              onChange={e => setBrand(e.target.value)}
-              placeholder="e.g. Fujitsu, Daikin, Mitsubishi"
-              style={styles.input}
-              autoCapitalize="words"
-              autoCorrect="off"
-              spellCheck={false}
-            />
+            <input type="text" value={brand} onChange={e => setBrand(e.target.value)}
+              placeholder="e.g. Fujitsu, Daikin, Mitsubishi" style={styles.input}
+              autoCapitalize="words" autoCorrect="off" spellCheck={false} />
           </div>
-
           <div style={styles.inputGroup}>
             <label style={styles.label}>Model Number</label>
-            <input
-              type="text"
-              value={model}
-              onChange={e => setModel(e.target.value)}
-              placeholder="e.g. ASTG18KMCA"
-              style={styles.input}
-              autoCapitalize="characters"
-              autoCorrect="off"
-              spellCheck={false}
-              onKeyDown={e => e.key === 'Enter' && !loading && handleCheck()}
-            />
+            <input type="text" value={model} onChange={e => setModel(e.target.value)}
+              placeholder="e.g. ASTG18KMCA" style={styles.input}
+              autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+              onKeyDown={e => e.key === 'Enter' && !loading && handleCheck()} />
           </div>
-
-          <button
-            onClick={handleCheck}
-            disabled={loading || !brand.trim() || !model.trim()}
-            style={{
-              ...styles.primaryBtn,
-              opacity: (!loading && brand.trim() && model.trim()) ? 1 : 0.5,
-            }}
-          >
+          <button onClick={handleCheck} disabled={loading || !brand.trim() || !model.trim()}
+            style={{ ...styles.primaryBtn, opacity: (!loading && brand.trim() && model.trim()) ? 1 : 0.5 }}>
             {loading ? (
               <span style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
-                <span style={styles.spinner} />
-                Checking…
+                <span style={styles.spinner} />Checking…
               </span>
             ) : 'Check Compatibility'}
           </button>
         </div>
-
-        {/* Loading state */}
         {loading && (
           <div style={styles.loadingCard}>
             <div style={styles.loadingDots}>
@@ -448,17 +245,8 @@
             <p style={styles.loadingText}>Searching the web for <strong>{brand} {model}</strong>…</p>
           </div>
         )}
-
-        {/* Result */}
         {result && !loading && (
-          <div
-            ref={resultRef}
-            style={{
-              ...styles.resultCard,
-              background: statusStyle.bg,
-              borderColor: statusStyle.border,
-            }}
-          >
+          <div ref={resultRef} style={{ ...styles.resultCard, background: statusStyle.bg, borderColor: statusStyle.border }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
               <div style={{ ...styles.iconCircle, background: statusStyle.bg, color: statusStyle.icon, flexShrink: 0, border: `2px solid ${statusStyle.border}` }}>
                 {result.status === 'compatible' && <IconCheck />}
@@ -466,12 +254,8 @@
                 {result.status === 'unknown' && <IconQuestion />}
               </div>
               <div style={{ flex: 1 }}>
-                <h2 style={{ ...styles.resultHeadline, color: statusStyle.icon }}>
-                  {result.headline}
-                </h2>
-                <p style={{ ...styles.resultReason, color: statusStyle.text }}>
-                  {result.reason}
-                </p>
+                <h2 style={{ ...styles.resultHeadline, color: statusStyle.icon }}>{result.headline}</h2>
+                <p style={{ ...styles.resultReason, color: statusStyle.text }}>{result.reason}</p>
               </div>
             </div>
             <button onClick={handleClear} style={{ ...styles.clearBtn, color: statusStyle.icon, borderColor: statusStyle.border }}>
@@ -479,21 +263,13 @@
             </button>
           </div>
         )}
-
-        {/* Footer hint */}
-        <p style={styles.footerHint}>
-          Results are based on publicly available product information.
-        </p>
+        <p style={styles.footerHint}>Results are based on publicly available product information.</p>
       </div>
     );
   }
 
-  /* ─────────────────────────────────────────
-     CLAUDE API CALL
-  ───────────────────────────────────────── */
-  async function callClaudeAPI(apiKey, brand, model) {
+  async function callClaudeAPI(brand, model) {
     const systemPrompt = `You are a specialist in air conditioning units. Your job is to research a specific AC model and return structured JSON data about it. Always search the web for accurate, up-to-date specifications. Be precise and factual.`;
-
     const userPrompt = `Search the web and find specifications for the ${brand} ${model} air conditioner or heat pump.
 
 I need to determine:
@@ -525,29 +301,21 @@ If you cannot find this specific model, set found to false and set unitType and 
       messages: [{ role: 'user', content: userPrompt }]
     };
 
-    const headers = {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-beta': 'web-search-2025-03-05'
-    };
-
-    let response = await fetch('https://api.anthropic.com/v1/messages', {
+    let response = await fetch(WORKER_URL, {
       method: 'POST',
-      headers,
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(requestBody)
     });
 
     if (!response.ok) {
       const errData = await response.json().catch(() => ({}));
-      if (response.status === 401) throw new Error('Invalid API key. Please check your key in Settings.');
+      if (response.status === 401) throw new Error('API authentication error. Please contact support.');
       if (response.status === 429) throw new Error('Rate limit reached. Please wait a moment and try again.');
-      throw new Error(errData?.error?.message || `API error (${response.status}). Please try again.`);
+      throw new Error(errData?.error?.message || `Error (${response.status}). Please try again.`);
     }
 
     let data = await response.json();
 
-    // Handle multi-turn if tool_use blocks are returned (fallback)
     let attempts = 0;
     while (data.stop_reason === 'tool_use' && attempts < 3) {
       attempts++;
@@ -555,10 +323,9 @@ If you cannot find this specific model, set found to false and set unitType and 
       const toolResults = assistantContent
         .filter(b => b.type === 'tool_use')
         .map(b => ({ type: 'tool_result', tool_use_id: b.id, content: '' }));
-
-      const response2 = await fetch('https://api.anthropic.com/v1/messages', {
+      const response2 = await fetch(WORKER_URL, {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...requestBody,
           messages: [
@@ -568,456 +335,84 @@ If you cannot find this specific model, set found to false and set unitType and 
           ]
         })
       });
-
       if (!response2.ok) {
         const e = await response2.json().catch(() => ({}));
-        throw new Error(e?.error?.message || 'API error on follow-up call.');
+        throw new Error(e?.error?.message || 'Error on follow-up call.');
       }
       data = await response2.json();
     }
 
-    // Extract text
-    const textContent = (data.content || [])
-      .filter(b => b.type === 'text')
-      .map(b => b.text)
-      .join('');
+    const textContent = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (!textContent) return { status: 'unknown', headline: 'No Information Found', reason: `Couldn't find information about the ${brand} ${model}. Please double-check the model number.` };
 
-    if (!textContent) {
-      return {
-        status: 'unknown',
-        headline: 'No Information Found',
-        reason: `I couldn't find information about the ${brand} ${model}. Please double-check the model number or contact the manufacturer.`
-      };
-    }
-
-    // Parse JSON
     let info;
     try {
       const jsonMatch = textContent.match(/\{[\s\S]*?\}/);
       if (!jsonMatch) throw new Error('No JSON');
       info = JSON.parse(jsonMatch[0]);
     } catch {
-      return {
-        status: 'unknown',
-        headline: 'No Information Found',
-        reason: `I couldn't find reliable information about the ${brand} ${model}. Please check the model number and try again.`
-      };
+      return { status: 'unknown', headline: 'No Information Found', reason: `Couldn't find reliable information about the ${brand} ${model}. Please check the model number and try again.` };
     }
 
-    // ── Apply compatibility rules ──
-    if (!info.found) {
-      return {
-        status: 'unknown',
-        headline: 'No Information Found',
-        reason: `I couldn't find specific information about the ${brand} ${model}. Please verify the model number, or contact the manufacturer to confirm it is a split system with an IR remote.`
-      };
-    }
+    if (!info.found) return { status: 'unknown', headline: 'No Information Found', reason: `Couldn't find specific information about the ${brand} ${model}. Please verify the model number, or contact the manufacturer to confirm it is a split system with an IR remote.` };
+    if (info.unitType === 'portable') return { status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand} ${model} is a portable unit. This universal remote only works with wall-mounted split system units.` };
+    if (info.unitType === 'cassette') return { status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand} ${model} is a cassette-type (ceiling-mounted) unit, which is not compatible with this universal remote.` };
+    if (info.unitType === 'ducted') return { status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand} ${model} is a ducted system. This universal remote is designed for wall-mounted split systems only.` };
+    if (info.unitType !== 'split' && info.unitType !== 'unknown') return { status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand} ${model} does not appear to be a wall-mounted split system. This universal remote is only compatible with split system units.` };
+    if (info.remoteType === 'wall_panel') return { status: 'incompatible', headline: 'Not Compatible', reason: `The ${brand} ${model} uses a wired wall panel controller rather than an IR handheld remote. This universal remote requires an IR-controlled unit.` };
+    if (info.remoteType === 'unknown' || info.unitType === 'unknown') return { status: 'unknown', headline: 'Unable to Confirm', reason: `Found the ${brand} ${model} but couldn't confirm all compatibility details. ${info.notes ? info.notes + ' ' : ''}Please check with the manufacturer to confirm it is a wall-mounted split system with an IR handheld remote.` };
 
-    if (info.unitType === 'portable') {
-      return {
-        status: 'incompatible',
-        headline: 'Not Compatible',
-        reason: `The ${brand} ${model} is a portable unit. This universal remote only works with wall-mounted split system units.`
-      };
-    }
-
-    if (info.unitType === 'cassette') {
-      return {
-        status: 'incompatible',
-        headline: 'Not Compatible',
-        reason: `The ${brand} ${model} is a cassette-type (ceiling-mounted) unit, which is not compatible with this universal remote.`
-      };
-    }
-
-    if (info.unitType === 'ducted') {
-      return {
-        status: 'incompatible',
-        headline: 'Not Compatible',
-        reason: `The ${brand} ${model} is a ducted system. This universal remote is designed for wall-mounted split systems only.`
-      };
-    }
-
-    if (info.unitType !== 'split' && info.unitType !== 'unknown') {
-      return {
-        status: 'incompatible',
-        headline: 'Not Compatible',
-        reason: `The ${brand} ${model} does not appear to be a wall-mounted split system. This universal remote is only compatible with split system units.`
-      };
-    }
-
-    if (info.remoteType === 'wall_panel') {
-      return {
-        status: 'incompatible',
-        headline: 'Not Compatible',
-        reason: `The ${brand} ${model} uses a wired wall panel controller rather than an IR handheld remote. This universal remote requires an IR-controlled unit.`
-      };
-    }
-
-    if (info.remoteType === 'unknown' || info.unitType === 'unknown') {
-      return {
-        status: 'unknown',
-        headline: 'Unable to Confirm',
-        reason: `I found the ${brand} ${model} but couldn't confirm all compatibility details. ${info.notes ? info.notes + ' ' : ''}Please check with the manufacturer to confirm it is a wall-mounted split system with an IR handheld remote.`
-      };
-    }
-
-    // All checks passed ✓
-    return {
-      status: 'compatible',
-      headline: 'Compatible ✓',
-      reason: `The ${brand} ${model} is a wall-mounted split system with an IR remote control and is a supported brand. This universal remote should work with it.`
-    };
+    return { status: 'compatible', headline: 'Compatible ✓', reason: `The ${brand} ${model} is a wall-mounted split system with an IR remote control and is a supported brand. This universal remote should work with it.` };
   }
 
-  /* ─────────────────────────────────────────
-     ROOT APP
-  ───────────────────────────────────────── */
   function App() {
-    const [apiKey, setApiKey] = useState(() => localStorage.getItem('ac_api_key') || '');
-    const [view, setView] = useState(() => localStorage.getItem('ac_api_key') ? 'main' : 'setup');
+    const [view, setView] = useState('main');
     const [incompatibleModels, setIncompatibleModels] = useState(() => {
       try { return JSON.parse(localStorage.getItem('ac_incompatible') || '[]'); }
       catch { return []; }
     });
+    const addModel = (m) => { const u = [...incompatibleModels, m]; setIncompatibleModels(u); localStorage.setItem('ac_incompatible', JSON.stringify(u)); };
+    const removeModel = (m) => { const u = incompatibleModels.filter(x => x !== m); setIncompatibleModels(u); localStorage.setItem('ac_incompatible', JSON.stringify(u)); };
 
-    const saveApiKey = (key) => {
-      localStorage.setItem('ac_api_key', key);
-      setApiKey(key);
-      setView('main');
-    };
-
-    const updateApiKey = (key) => {
-      localStorage.setItem('ac_api_key', key);
-      setApiKey(key);
-    };
-
-    const addModel = (m) => {
-      const updated = [...incompatibleModels, m];
-      setIncompatibleModels(updated);
-      localStorage.setItem('ac_incompatible', JSON.stringify(updated));
-    };
-
-    const removeModel = (m) => {
-      const updated = incompatibleModels.filter(x => x !== m);
-      setIncompatibleModels(updated);
-      localStorage.setItem('ac_incompatible', JSON.stringify(updated));
-    };
-
-    if (view === 'setup') return <SetupScreen onSave={saveApiKey} />;
-    if (view === 'settings') return (
-      <SettingsScreen
-        onBack={() => setView('main')}
-        incompatibleModels={incompatibleModels}
-        onAddModel={addModel}
-        onRemoveModel={removeModel}
-        apiKey={apiKey}
-        onUpdateApiKey={updateApiKey}
-      />
-    );
-    return (
-      <MainScreen
-        apiKey={apiKey}
-        incompatibleModels={incompatibleModels}
-        onOpenSettings={() => setView('settings')}
-      />
-    );
+    if (view === 'settings') return <SettingsScreen onBack={() => setView('main')} incompatibleModels={incompatibleModels} onAddModel={addModel} onRemoveModel={removeModel} />;
+    return <MainScreen incompatibleModels={incompatibleModels} onOpenSettings={() => setView('settings')} />;
   }
 
-  /* ─────────────────────────────────────────
-     STYLES
-  ───────────────────────────────────────── */
   const styles = {
-    screen: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 12,
-      paddingBottom: 24,
-    },
-    header: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '12px 0 4px',
-    },
-    headerTitle: {
-      fontSize: 18,
-      fontWeight: 700,
-      color: '#0f172a',
-      letterSpacing: '-0.3px',
-    },
-    headerIconBtn: {
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      color: '#64748b',
-      padding: 8,
-      borderRadius: 10,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: 40,
-      height: 40,
-      transition: 'background 0.15s',
-    },
-    card: {
-      background: '#ffffff',
-      borderRadius: 16,
-      padding: '20px',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)',
-    },
-    inputGroup: {
-      marginBottom: 14,
-    },
-    label: {
-      display: 'block',
-      fontSize: 13,
-      fontWeight: 600,
-      color: '#374151',
-      marginBottom: 6,
-      textTransform: 'uppercase',
-      letterSpacing: '0.5px',
-    },
-    input: {
-      width: '100%',
-      padding: '13px 14px',
-      borderRadius: 12,
-      border: '1.5px solid #e2e8f0',
-      fontSize: 16,
-      color: '#0f172a',
-      background: '#f8fafc',
-      transition: 'border-color 0.15s',
-      marginBottom: 0,
-      WebkitAppearance: 'none',
-    },
-    eyeBtn: {
-      position: 'absolute',
-      right: 12,
-      top: '50%',
-      transform: 'translateY(-50%)',
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      fontSize: 18,
-      padding: 4,
-    },
-    primaryBtn: {
-      width: '100%',
-      padding: '14px',
-      borderRadius: 12,
-      border: 'none',
-      background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
-      color: '#fff',
-      fontSize: 16,
-      fontWeight: 600,
-      cursor: 'pointer',
-      marginTop: 4,
-      transition: 'opacity 0.15s, transform 0.1s',
-      boxShadow: '0 2px 8px rgba(37,99,235,0.3)',
-      display: 'block',
-    },
-    secondaryBtn: {
-      width: '100%',
-      padding: '12px',
-      borderRadius: 12,
-      border: '1.5px solid #e2e8f0',
-      background: '#f8fafc',
-      color: '#374151',
-      fontSize: 15,
-      fontWeight: 600,
-      cursor: 'pointer',
-      marginTop: 8,
-      transition: 'opacity 0.15s',
-    },
-    clearBtn: {
-      width: '100%',
-      padding: '11px',
-      borderRadius: 10,
-      background: 'transparent',
-      fontSize: 14,
-      fontWeight: 600,
-      cursor: 'pointer',
-      marginTop: 14,
-      border: '1.5px solid',
-      transition: 'opacity 0.15s',
-    },
-    sectionTitle: {
-      fontSize: 16,
-      fontWeight: 700,
-      color: '#0f172a',
-      marginBottom: 6,
-    },
-    sectionDesc: {
-      fontSize: 14,
-      color: '#64748b',
-      lineHeight: 1.5,
-      marginBottom: 0,
-    },
-    helpText: {
-      fontSize: 13,
-      color: '#64748b',
-      lineHeight: 1.5,
-      marginBottom: 16,
-    },
-    errorText: {
-      fontSize: 13,
-      color: '#dc2626',
-      marginTop: 6,
-    },
-    iconCircle: {
-      width: 52,
-      height: 52,
-      borderRadius: 14,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    resultCard: {
-      borderRadius: 16,
-      padding: '20px',
-      border: '1.5px solid',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
-    },
-    resultHeadline: {
-      fontSize: 18,
-      fontWeight: 700,
-      marginBottom: 6,
-      letterSpacing: '-0.2px',
-    },
-    resultReason: {
-      fontSize: 15,
-      lineHeight: 1.55,
-    },
-    loadingCard: {
-      background: '#fff',
-      borderRadius: 16,
-      padding: '24px 20px',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 12,
-      boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-    },
-    loadingText: {
-      fontSize: 14,
-      color: '#64748b',
-      textAlign: 'center',
-    },
-    loadingDots: {
-      display: 'flex',
-      gap: 6,
-    },
-    dot: {
-      width: 8,
-      height: 8,
-      borderRadius: '50%',
-      background: '#2563eb',
-      animation: 'bounce 0.8s ease-in-out infinite',
-      display: 'inline-block',
-    },
-    spinner: {
-      width: 18,
-      height: 18,
-      border: '2px solid rgba(255,255,255,0.4)',
-      borderTopColor: '#fff',
-      borderRadius: '50%',
-      display: 'inline-block',
-      animation: 'spin 0.7s linear infinite',
-    },
-    modelChip: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      background: '#fef2f2',
-      border: '1px solid #fecaca',
-      borderRadius: 8,
-      padding: '8px 12px',
-      marginBottom: 6,
-    },
-    modelChipBuiltIn: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      background: '#f1f5f9',
-      border: '1px solid #e2e8f0',
-      borderRadius: 8,
-      padding: '8px 12px',
-      marginBottom: 6,
-    },
-    modelChipText: {
-      fontFamily: 'monospace',
-      fontSize: 13,
-      color: '#374151',
-      fontWeight: 600,
-    },
-    lockBadge: {
-      fontSize: 11,
-      background: '#e2e8f0',
-      color: '#64748b',
-      padding: '2px 7px',
-      borderRadius: 20,
-      fontWeight: 600,
-    },
-    removeBtn: {
-      background: 'none',
-      border: 'none',
-      cursor: 'pointer',
-      color: '#dc2626',
-      display: 'flex',
-      alignItems: 'center',
-      padding: 4,
-      borderRadius: 6,
-    },
-    setupCard: {
-      background: '#fff',
-      borderRadius: 20,
-      padding: '32px 24px',
-      boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
-      marginTop: 32,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      textAlign: 'center',
-    },
-    setupTitle: {
-      fontSize: 22,
-      fontWeight: 800,
-      color: '#0f172a',
-      marginBottom: 10,
-      letterSpacing: '-0.4px',
-    },
-    setupDesc: {
-      fontSize: 15,
-      color: '#64748b',
-      lineHeight: 1.55,
-      marginBottom: 24,
-      textAlign: 'left',
-      width: '100%',
-    },
-    footerHint: {
-      fontSize: 12,
-      color: '#94a3b8',
-      textAlign: 'center',
-      padding: '4px 0 8px',
-    },
+    screen: { display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 24 },
+    header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 0 4px' },
+    headerTitle: { fontSize: 18, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.3px' },
+    headerIconBtn: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', padding: 8, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40 },
+    card: { background: '#ffffff', borderRadius: 16, padding: '20px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)' },
+    inputGroup: { marginBottom: 14 },
+    label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.5px' },
+    input: { width: '100%', padding: '13px 14px', borderRadius: 12, border: '1.5px solid #e2e8f0', fontSize: 16, color: '#0f172a', background: '#f8fafc', marginBottom: 0, WebkitAppearance: 'none' },
+    primaryBtn: { width: '100%', padding: '14px', borderRadius: 12, border: 'none', background: 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', fontSize: 16, fontWeight: 600, cursor: 'pointer', marginTop: 4, boxShadow: '0 2px 8px rgba(37,99,235,0.3)', display: 'block' },
+    clearBtn: { width: '100%', padding: '11px', borderRadius: 10, background: 'transparent', fontSize: 14, fontWeight: 600, cursor: 'pointer', marginTop: 14, border: '1.5px solid' },
+    sectionTitle: { fontSize: 16, fontWeight: 700, color: '#0f172a', marginBottom: 6 },
+    sectionDesc: { fontSize: 14, color: '#64748b', lineHeight: 1.5, marginBottom: 0 },
+    iconCircle: { width: 52, height: 52, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' },
+    resultCard: { borderRadius: 16, padding: '20px', border: '1.5px solid', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' },
+    resultHeadline: { fontSize: 18, fontWeight: 700, marginBottom: 6, letterSpacing: '-0.2px' },
+    resultReason: { fontSize: 15, lineHeight: 1.55 },
+    loadingCard: { background: '#fff', borderRadius: 16, padding: '24px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' },
+    loadingText: { fontSize: 14, color: '#64748b', textAlign: 'center' },
+    loadingDots: { display: 'flex', gap: 6 },
+    dot: { width: 8, height: 8, borderRadius: '50%', background: '#2563eb', animation: 'bounce 0.8s ease-in-out infinite', display: 'inline-block' },
+    spinner: { width: 18, height: 18, border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#fff', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.7s linear infinite' },
+    modelChip: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 12px', marginBottom: 6 },
+    modelChipBuiltIn: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px', marginBottom: 6 },
+    modelChipText: { fontFamily: 'monospace', fontSize: 13, color: '#374151', fontWeight: 600 },
+    lockBadge: { fontSize: 11, background: '#e2e8f0', color: '#64748b', padding: '2px 7px', borderRadius: 20, fontWeight: 600 },
+    removeBtn: { background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', display: 'flex', alignItems: 'center', padding: 4, borderRadius: 6 },
+    footerHint: { fontSize: 12, color: '#94a3b8', textAlign: 'center', padding: '4px 0 8px' },
   };
 
-  /* ─────────────────────────────────────────
-     KEYFRAME STYLES (injected)
-  ───────────────────────────────────────── */
   const styleEl = document.createElement('style');
   styleEl.textContent = `
-    @keyframes bounce {
-      0%, 80%, 100% { transform: translateY(0); opacity: 0.7; }
-      40% { transform: translateY(-8px); opacity: 1; }
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    input:focus {
-      border-color: #2563eb !important;
-      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
-      background: #fff !important;
-    }
+    @keyframes bounce { 0%, 80%, 100% { transform: translateY(0); opacity: 0.7; } 40% { transform: translateY(-8px); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    input:focus { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); background: #fff !important; }
     button:active { transform: scale(0.98); }
   `;
   document.head.appendChild(styleEl);
